@@ -1905,19 +1905,66 @@ function gConfSave(C,msg){
   db.collection('stats').doc('gastos_conf').set({c:C,updatedAt:SVTS()},{merge:true}).then(function(){if(msg)toast(msg)}).catch(function(e){console.error(e);toast('No se pudo guardar')});
   renderGastos();
 }
+/* ---------- Estadísticas automáticas (desde noviembre 2026) ----------
+   Se calculan de la agenda y de Pagos cuando el mes cierra: cuando termina el último turno del último día hábil (lun–vie) del mes.
+   No se guardan en Firebase: se recalculan cada vez (si se corrige un pago, el número se corrige solo).
+   - Pacientes nuevos atendidos: pacientes cuyo PRIMER turno confirmado (de toda la historia) cae en el mes (por nutri del turno). Los "Previos" no cuentan.
+   - Totales atendidos: pagos del mes (fecha de pago) con monto > 0. Facturación: suma de esos pagos. Promedio: facturación ÷ atendidos.
+   - Rendimiento: ingreso = facturación total; costo fijo = total de Gastos.
+   - Redes: conversiones = pacientes nuevos atendidos del mes que llegaron por Instagram / Google; ingreso = lo que pagaron por esa primera consulta. */
+var STATS_AUTO_DESDE='2026-11';
+function mesCerrado(y,m){
+  var k=y+'-'+String(m).padStart(2,'0'),hk=iso(today()).slice(0,7);if(k<hk)return true;if(k>hk)return false;
+  /* mes en curso: cierra cuando termina el último turno (no cancelado, de cualquier nutri) del último día hábil del mes;
+     si ese día no tiene turnos, cierra al empezar ese día */
+  var ld=new Date(y,m,0);while(ld.getDay()===0||ld.getDay()===6)ld.setDate(ld.getDate()-1);
+  var lk=iso(ld),fin=0;
+  data.turnos.forEach(function(t){if(t.deleted||t.estado==='x'||t.date!==lk||!t.time)return;var e=toMin(t.time)+(+t.dur||30);if(e>fin)fin=e});
+  var c=new Date(ld.getFullYear(),ld.getMonth(),ld.getDate(),0,fin);return new Date()>=c;
+}
+var _sa=null;
+function statsAuto(y,m){
+  var k=y+'-'+String(m).padStart(2,'0');if(k<STATS_AUTO_DESDE||!mesCerrado(y,m))return null;
+  if(!_sa){ /* se arma una vez por cada vez que se dibuja Estadísticas */
+    /* primer turno confirmado de cada paciente */
+    var first={};data.turnos.forEach(function(t){if(t.deleted||t.estado!=='c'||!t.pid||!t.date)return;var f=first[t.pid],tk=t.date+' '+(t.time||'');if(!f||tk<f.k)first[t.pid]={k:tk,t:t}});
+    var tpid={};data.turnos.forEach(function(t){if(t.pid)tpid[t.id]=t.pid});
+    _sa={first:first,tpid:tpid,cache:{}};
+  }
+  if(_sa.cache[k])return _sa.cache[k];
+  var r={nf:0,nc:0,tf:0,tc:0,ff:0,fc:0,ci:0,ii:0,cg:0,ig:0},pac={};data.pacientes.forEach(function(p){pac[p.id]=p});
+  Object.keys(_sa.first).forEach(function(pid){var f=_sa.first[pid],t=f.t;if(t.date.slice(0,7)!==k)return;
+    var p=pac[pid];if(p&&(p.altaKey||'').charAt(0)==='0')return; /* "Previos": ya eran pacientes antes del sistema */
+    if(t.nutri==='car')r.nc++;else r.nf++;
+    var ll=p&&p.llegada;if(ll!=='Instagram'&&ll!=='Google')return;
+    var pg=pagoDe(t.id);if(!pg){var ps=data.pagos.filter(function(x){return !x.deleted&&x.monto>0&&x.date&&x.date.slice(0,7)===k&&(x.pid||_sa.tpid[x.turnoId])===pid}).sort(function(a,b){return a.date<b.date?-1:1});pg=ps[0]}
+    var mt=pg&&pg.monto>0?pg.monto:0;if(ll==='Instagram'){r.ci++;r.ii+=mt}else{r.cg++;r.ig+=mt}});
+  data.pagos.forEach(function(x){if(x.deleted||!(x.monto>0)||!x.date||x.date.slice(0,7)!==k)return;if(x.nutri==='car'){r.tc++;r.fc+=x.monto}else{r.tf++;r.ff+=x.monto}});
+  r.nt=r.nf+r.nc;r.tt=r.tf+r.tc;r.ft=r.ff+r.fc;r.ing=r.ft;
+  r.pf=r.tf?Math.round(r.ff/r.tf):null;r.pc=r.tc?Math.round(r.fc/r.tc):null;r.pt=r.tt?Math.round(r.ft/r.tt):null;
+  r.auto=true;_sa.cache[k]=r;return r;
+}
+/* fila de un mes: lo guardado (planilla y campos manuales) + lo automático, si corresponde */
+function statsRow(y,m){
+  var d=stats&&stats[String(y)],st=(d&&d.m&&d.m[m])||{},a=statsAuto(y,m);if(!a)return st;
+  var r=Object.assign({},st,a);if(typeof st.gg==='number')r.rg=r.ig-st.gg;return r;
+}
 function renderStats(){
+  _sa=null;
   var ty=today().getFullYear(), years=[];for(var y=2023;y<=ty;y++)years.push(y);
   ui.sy=ui.sy||ty;
   $('#row2').innerHTML='<div class="yrs" role="group" aria-label="Año">'+years.map(function(y){return '<button type="button" data-act="year" data-y="'+y+'" class="'+(y===ui.sy?'on':'')+'" aria-pressed="'+(y===ui.sy)+'">'+y+'</button>'}).join('')+'</div>';
   if(!stats){$('#main').innerHTML='<div class="empty"><div class="spin" style="margin:0 auto 10px"></div>Cargando estadísticas…</div>';loadStats();return}
   var doc=stats[String(ui.sy)]||{m:{},tot:{}}, M=doc.m||{}, T=doc.tot||{};
   /* mejor mes de todo el historial para un campo */
-  var bestOf=function(k){var mx=null;Object.keys(stats).forEach(function(y){var mm=stats[y].m||{};for(var m=1;m<=12;m++){var v=(mm[m]||{})[k];if(typeof v==='number'&&(mx==null||v>mx))mx=v}});return mx};
+  var bestOf=function(k){var mx=null,ys={};Object.keys(stats).forEach(function(y){if(/^\d{4}$/.test(y))ys[y]=1});ys[String(ty)]=1;Object.keys(ys).forEach(function(y){for(var m=1;m<=12;m++){var v=statsRow(+y,m)[k];if(typeof v==='number'&&(mx==null||v>mx))mx=v}});return mx};
   /* próximo aumento del valor consulta: cada 3 meses (feb, may, ago, nov), el siguiente después del mes actual */
   var nx=new Date(today().getFullYear(),today().getMonth()+1,1);while((nx.getMonth()+1)%3!==2)nx.setMonth(nx.getMonth()+1);
-  var row=function(m){return M[m]||{}};
+  var row=function(m){return statsRow(ui.sy,m)};
   var sum=function(k){var s=0,any=false;for(var m=1;m<=12;m++){var v=row(m)[k];if(typeof v==='number'){s+=v;any=true}}return any?s:null};
-  var tv=function(blk,k){return T[blk]&&typeof T[blk][k]==='number'?T[blk][k]:sum(k)};
+  /* total del año: el de la planilla (si lo hay) más los meses automáticos */
+  var sumAuto=function(k){var s=0;for(var am=1;am<=12;am++){var a=statsAuto(ui.sy,am);if(a&&typeof a[k]==='number')s+=a[k]}return s};
+  var tv=function(blk,k){return T[blk]&&typeof T[blk][k]==='number'?T[blk][k]+sumAuto(k):sum(k)};
   var cell=function(v,money){if(v==null||v==='')return '<td class="dim">—</td>';return '<td'+(v<0?' class="neg"':'')+'>'+(money?fm(v):fn(v))+'</td>'};
   var inp=function(m,k,v){return '<td><input class="stin" inputmode="numeric" data-sy="'+ui.sy+'" data-sm="'+m+'" data-sk="'+k+'" value="'+(v!=null?'$ '+Math.round(v).toLocaleString('es-AR'):'')+'" aria-label="'+k+' '+MESES[m-1]+'"></td>'};
   var table=function(title,sub,cols,fnRow,totRow,bk){
@@ -1961,7 +2008,7 @@ function renderStats(){
   html+=table('Rendimiento redes','pacientes nuevos por canal',['Conv. Inst.','Ing. Inst.','Conv. Google','Ing. Google','Gasto Google','Rend. Google'],
     function(m,r){return cell(r.ci)+cell(r.ii,1)+cell(r.cg)+cell(r.ig,1)+inp(m,'gg',r.gg)+cell(r.rg,1)},
     cell(sum('ci'))+cell(sum('ii'),1)+cell(sum('cg'))+cell(sum('ig'),1)+cell(sum('gg'),1)+cell(sum('rg'),1),'rg');
-  html+='</div><p class="stnote">Hasta octubre 2026 los datos son los de la planilla. La fila resaltada con ★ es el mejor mes de todo el historial (desde 2023). El costo fijo sale del total de la pestaña Gastos. Los casilleros punteados (gasto Google y valor consulta) los podés completar o corregir acá.</p>';
+  html+='</div><p class="stnote">Hasta octubre 2026 los datos son los de la planilla. Desde noviembre 2026 se calculan solos de la agenda y de Pagos cuando cierra el mes (al terminar el último turno del último día hábil). La fila resaltada con ★ es el mejor mes de todo el historial (desde 2023). El costo fijo sale del total de la pestaña Gastos. Los casilleros punteados (gasto Google y valor consulta) los podés completar o corregir acá.</p>';
   $('#main').innerHTML=html;
 }
 function saveStat(el){
