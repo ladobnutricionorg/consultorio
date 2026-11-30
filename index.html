@@ -1911,7 +1911,7 @@ function gConfSave(C,msg){
    Se calculan de la agenda y de Pagos cuando el mes cierra (ver mesEstado).
    No se guardan en Firebase: se recalculan cada vez (si se corrige un pago, el número se corrige solo).
    - Pacientes nuevos atendidos: pacientes cuyo PRIMER turno confirmado (de toda la historia) cae en el mes (por nutri del turno). Los "Previos" no cuentan.
-   - Totales atendidos: pagos del mes (fecha de pago) con monto > 0. Facturación: suma de esos pagos. Promedio: facturación ÷ atendidos.
+   - Totales atendidos: pagos del mes (fecha de pago) con monto > 0. Facturación: suma de esos pagos. Promedio: facturación ÷ atendidos de cada nutri; el Total es la suma de los dos promedios (como en la planilla).
    - Rendimiento: ingreso = facturación total; costo fijo = total de Gastos.
    - Redes: conversiones = pacientes nuevos atendidos del mes que llegaron por Instagram / Google; ingreso = lo que pagaron por esa primera consulta. */
 var STATS_AUTO_DESDE='2026-11';
@@ -1969,7 +1969,7 @@ function statsAuto(y,m){
     var mt=pg&&pg.monto>0?pg.monto:0;if(ll==='Instagram'){r.ci++;r.ii+=mt}else{r.cg++;r.ig+=mt}});
   data.pagos.forEach(function(x){if(x.deleted||!(x.monto>0)||!x.date||x.date.slice(0,7)!==k)return;if(x.nutri==='car'){r.tc++;r.fc+=x.monto}else{r.tf++;r.ff+=x.monto}});
   r.nt=r.nf+r.nc;r.tt=r.tf+r.tc;r.ft=r.ff+r.fc;r.ing=r.ft;
-  r.pf=r.tf?Math.round(r.ff/r.tf):null;r.pc=r.tc?Math.round(r.fc/r.tc):null;r.pt=r.tt?Math.round(r.ft/r.tt):null;
+  r.pf=r.tf?Math.round(r.ff/r.tf):null;r.pc=r.tc?Math.round(r.fc/r.tc):null;r.pt=(r.pf==null&&r.pc==null)?null:(r.pf||0)+(r.pc||0); /* Total = promedio de Fran + promedio de Car, como en la planilla */
   r.auto=true;_sa.cache[k]=r;return r;
 }
 /* fila de un mes: lo guardado (planilla y campos manuales) + lo automático, si corresponde */
@@ -2026,9 +2026,10 @@ function renderStats(){
   var cosM=function(m){var g=gTotal(ui.sy,m);return g!=null?g:row(m).cos}, renM=function(m){var g=gTotal(ui.sy,m),r=row(m);return g!=null&&typeof r.ing==='number'?r.ing-g:r.ren};
   var sumF=function(f){var t=0,any=false;for(var m=1;m<=12;m++){var v=f(m);if(typeof v==='number'){t+=v;any=true}}return any?t:null};
   html+=table('Rendimiento mensual','ingreso − costo fijo (de Gastos)',['Ingreso','Costo fijo','Rend.'],function(m,r){return cell(r.ing,1)+cell(cosM(m),1)+cell(renM(m),1)},cell(sum('ing'),1)+cell(sumF(cosM),1)+cell(sumF(renM),1),'ren');
-  /* cancelaciones: turnos cancelados por nutri, calculados de la agenda (solo meses ya cerrados) */
-  var canc={}, hoyK=iso(today()).slice(0,7);
-  data.turnos.forEach(function(t){if(t.estado!=='x'||!t.date||t.date.slice(0,4)!==String(ui.sy)||t.date.slice(0,7)>=hoyK)return;var m=+t.date.slice(5,7);var c=canc[m]=canc[m]||{f:0,c:0};c[t.nutri==='car'?'c':'f']++});
+  /* cancelaciones: turnos cancelados por nutri, calculados de la agenda (solo meses ya cerrados; desde nov. 2026, con el mismo cierre que el resto) */
+  var canc={}, hoyK=iso(today()).slice(0,7), cOk={};
+  for(var cm=1;cm<=12;cm++){var ck=ui.sy+'-'+String(cm).padStart(2,'0');cOk[cm]=ck<STATS_AUTO_DESDE?ck<hoyK:mesCerrado(ui.sy,cm)}
+  data.turnos.forEach(function(t){if(t.estado!=='x'||!t.date||t.date.slice(0,4)!==String(ui.sy)||!cOk[+t.date.slice(5,7)])return;var m=+t.date.slice(5,7);var c=canc[m]=canc[m]||{f:0,c:0};c[t.nutri==='car'?'c':'f']++});
   var cz=function(m){var c=canc[m];return c?c:{f:null,c:null}}, ctot=function(k){var n=0,any=false;Object.keys(canc).forEach(function(m){any=true;n+=canc[m][k]});return any?n:null};
   html+=table('Cancelaciones','turnos cancelados en la agenda',['Fran','Car','Total'],function(m){var c=cz(m);return cell(c.f)+cell(c.c)+cell(c.f==null?null:c.f+c.c)},
     cell(ctot('f'))+cell(ctot('c'))+cell(ctot('f')==null?null:ctot('f')+ctot('c')));
