@@ -1911,7 +1911,7 @@ function gConfSave(C,msg){
    Se calculan de la agenda y de Pagos cuando el mes cierra (ver mesEstado).
    No se guardan en Firebase: se recalculan cada vez (si se corrige un pago, el número se corrige solo).
    - Pacientes nuevos atendidos: pacientes cuyo PRIMER turno confirmado (de toda la historia) cae en el mes (por nutri del turno). Los "Previos" no cuentan.
-   - Totales atendidos: pagos del mes (fecha de pago) con monto > 0. Facturación: suma de esos pagos. Promedio: facturación ÷ atendidos de cada nutri; el Total es la suma de los dos promedios (como en la planilla).
+   - Totales atendidos: pagos del mes (fecha de pago), incluidos los "sin cargo" ($0). Facturación: suma de esos pagos. Promedio: facturación ÷ atendidos de cada nutri; el Total es la suma de los dos promedios (como en la planilla).
    - Rendimiento: ingreso = facturación total; costo fijo = total de Gastos.
    - Redes: conversiones = pacientes nuevos atendidos del mes que llegaron por Instagram / Google; ingreso = lo que pagaron por esa primera consulta. */
 var STATS_AUTO_DESDE='2026-11';
@@ -1941,6 +1941,8 @@ function mesCerrado(y,m){return mesEstado(y,m).ok}
 function cierreAviso(){
   var t=today(),h='',ms=[];for(var i=1;i>=0;i--){var d=new Date(t.getFullYear(),t.getMonth()-i,1);ms.push([d.getFullYear(),d.getMonth()+1])}
   ms.forEach(function(a){var y=a[0],m=a[1],k=y+'-'+String(m).padStart(2,'0');if(k<STATS_AUTO_DESDE)return;var e=mesEstado(y,m);if(e.ok||e.futuro)return;
+    /* solo se avisa cuando hay consultas debiendo (el aviso de horario no se muestra) */
+    if(!e.deben||!e.deben.length)return;
     var mn=cap(MESES[m-1])+' '+y,txt;
     if(e.fin)txt='<b>'+mn+'</b> todavía no cerró: falta que termine el último turno ('+String(e.fin.getHours()).padStart(2,'0')+':'+String(e.fin.getMinutes()).padStart(2,'0')+' del '+e.fin.getDate()+'/'+(e.fin.getMonth()+1)+').';
     else if(e.cargando)txt='<b>'+mn+'</b>: cargando los pagos…';
@@ -1967,7 +1969,8 @@ function statsAuto(y,m){
     var ll=p&&p.llegada;if(ll!=='Instagram'&&ll!=='Google')return;
     var pg=pagoDe(t.id);if(!pg){var ps=data.pagos.filter(function(x){return !x.deleted&&x.monto>0&&x.date&&x.date.slice(0,7)===k&&(x.pid||_sa.tpid[x.turnoId])===pid}).sort(function(a,b){return a.date<b.date?-1:1});pg=ps[0]}
     var mt=pg&&pg.monto>0?pg.monto:0;if(ll==='Instagram'){r.ci++;r.ii+=mt}else{r.cg++;r.ig+=mt}});
-  data.pagos.forEach(function(x){if(x.deleted||!(x.monto>0)||!x.date||x.date.slice(0,7)!==k)return;if(x.nutri==='car'){r.tc++;r.fc+=x.monto}else{r.tf++;r.ff+=x.monto}});
+  /* los "sin cargo" ($0) también son pacientes atendidos: cuentan en atendidos y en el promedio */
+  data.pagos.forEach(function(x){if(x.deleted||!x.date||x.date.slice(0,7)!==k)return;var mt=+x.monto||0;if(x.nutri==='car'){r.tc++;r.fc+=mt}else{r.tf++;r.ff+=mt}});
   r.nt=r.nf+r.nc;r.tt=r.tf+r.tc;r.ft=r.ff+r.fc;r.ing=r.ft;
   r.pf=r.tf?Math.round(r.ff/r.tf):null;r.pc=r.tc?Math.round(r.fc/r.tc):null;r.pt=(r.pf==null&&r.pc==null)?null:(r.pf||0)+(r.pc||0); /* Total = promedio de Fran + promedio de Car, como en la planilla */
   r.auto=true;_sa.cache[k]=r;return r;
