@@ -145,7 +145,7 @@ body{overflow-x:hidden}
 .tot.fc{background:var(--lima);border-color:var(--lima)}
 .tot.fc span,.tot.fc small{color:#2C3A0A}
 .table{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
-.thead,.prow{display:grid;grid-template-columns:44px minmax(0,1fr) 100px 128px 82px 56px 64px;align-items:center;column-gap:12px;padding:0 16px}
+.thead,.prow{display:grid;grid-template-columns:44px minmax(0,1fr) 100px 128px 82px 40px 50px;align-items:center;column-gap:12px;padding:0 16px}
 .prow{border-top:1px solid #F0F2EE}
 .table .prow:nth-child(2){border-top:0}
 .amt.debe{color:#A12F22;font-weight:800}
@@ -185,6 +185,8 @@ body{overflow-x:hidden}
 .pdate{font-size:12.5px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
 .thead{height:38px;background:#F6F7F3;border-bottom:1px solid var(--line);font-size:11.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
 .r{text-align:right}.c{text-align:center}
+.thead .fk{letter-spacing:.02em;white-space:nowrap}
+.thead .fk:last-child,.prow .ck.af{margin-left:-10px}
 .dayrow{display:flex;align-items:baseline;justify-content:space-between;padding:14px 16px 6px;border-top:1px solid var(--line2)}
 .table .dayrow:nth-child(2){border-top:0}
 .dayrow b{font-size:14px;font-weight:800}
@@ -193,13 +195,29 @@ body{overflow-x:hidden}
 .prow:hover{background:#FAFBF7}
 .pname{border:0;background:transparent;text-align:left;padding:8px 0;cursor:pointer;display:flex;align-items:center;gap:8px;min-width:0;font-size:13.5px}
 .pname:hover span:first-child{text-decoration:underline}
-.amt{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.amt{white-space:nowrap;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
 .chip{justify-self:start;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;background:#EEF0EA;color:#3D4741;white-space:nowrap}
 .chip.mp{background:#E3EEFB;color:#1F4B7A}
 .chip.ef{background:#E9F5DA;color:#2C4A12}
 .chip.tj{background:#F1E6FA;color:#55267A}
-.ck{justify-self:center;display:flex;align-items:center;justify-content:center;width:44px;height:42px;cursor:pointer}
+.ck{justify-self:center;display:flex;align-items:center;justify-content:center;width:100%;height:42px;cursor:pointer}
 .ck input{width:16px;height:16px;accent-color:var(--ink);cursor:pointer;margin:0}
+.fxw{width:100%;max-width:584px;margin:-4px auto 0;display:flex;flex-direction:column;align-items:center}
+.fxln{position:relative;width:100%;height:16px;border:0;background:none;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center}
+.fxln::before{content:'';position:absolute;left:0;right:0;top:50%;height:1px;background:#C9CFC6}
+.fxch{position:relative;z-index:1;width:22px;height:14px;background:var(--bg);display:flex;align-items:center;justify-content:center}
+.fxch::after{content:'';width:6px;height:6px;border-right:1.5px solid #C9CFC6;border-bottom:1.5px solid #C9CFC6;transform:rotate(45deg);margin-top:-4px;transition:transform .2s}
+.fxch.up::after{transform:rotate(-135deg);margin-top:4px}
+.fxln:hover .fxch::after{border-color:#8A938D}.fxln:hover::before{background:#B5BCB1}
+.fxp{width:100%;margin-top:6px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 14px 12px;font-size:13px}
+.fxli{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:34px;border-bottom:1px solid #F0F2EE}
+.fxli b{font-weight:600;font-variant-numeric:tabular-nums}.fxli em{font-style:normal;color:var(--muted);font-size:12px}
+.fxr{display:flex;align-items:center;gap:6px}
+.fxx{width:24px;height:24px;border:0;background:none;color:#9AA29C;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;border-radius:6px}
+.fxx:hover{background:#F4F5F1;color:#9A3324}.fxx svg{width:13px;height:13px}
+.fxx.sure{width:auto;padding:0 8px;font-size:11.5px;font-weight:700;color:#9A3324}
+.fxad{display:flex;gap:8px;margin-top:10px}
+.fxin{flex:1;min-width:0;height:34px;border:1px solid var(--line);border-radius:8px;padding:0 10px;font:inherit;font-size:13px}
 .empty{padding:40px 16px;text-align:center;color:var(--muted);font-size:14px}
 .foot{font-size:12px;color:var(--muted);text-align:center;padding-top:6px}
 .login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
@@ -703,7 +721,7 @@ details.edit[open] summary{margin-bottom:12px}
   .pacname{font-size:13px}
   .ficha{height:28px;font-size:10px;padding:0 9px}
   .thead{display:none}
-  .prow{grid-template-columns:40px minmax(0,1fr) auto 38px 38px;grid-template-areas:"d n m k j" "d a m k j";padding:8px 12px;row-gap:2px;align-items:center}
+  .prow{grid-template-columns:40px minmax(0,1fr) auto 34px 34px;grid-template-areas:"d n m k j" "d a m k j";padding:8px 12px;row-gap:2px;align-items:center}
   .prow .pname{align-self:end}.prow .amt{align-self:start}
   .prow.debe{grid-template-areas:"d n m k j" "d n m k j"}
   .prow.debe .pname{align-self:center;padding:0}
@@ -725,7 +743,7 @@ details.edit[open] summary{margin-bottom:12px}
   .prow .amt{grid-area:a;text-align:left}
   .prow .chip{grid-area:m;justify-self:end}
   .prow .fp{display:none}
-  .prow .ck{grid-area:k;width:38px;flex-direction:column;gap:3px}.prow .ck.af{grid-area:j}
+  .prow .ck{grid-area:k;width:34px;flex-direction:column;gap:3px}.prow .ck.af{grid-area:j}
   .prow .ck::after{content:attr(data-l);font-size:8.5px;font-weight:700;color:#9AA29C;text-transform:uppercase;letter-spacing:.03em;white-space:nowrap}
   .dayrow{padding:12px 12px 4px}
   .overlay{align-items:flex-end;padding:0}
@@ -1972,7 +1990,7 @@ function statsAuto(y,m){
     var pg=pagoDe(t.id);if(!pg){var ps=data.pagos.filter(function(x){return !x.deleted&&x.monto>0&&x.date&&x.date.slice(0,7)===k&&(x.pid||_sa.tpid[x.turnoId])===pid}).sort(function(a,b){return a.date<b.date?-1:1});pg=ps[0]}
     var mt=pg&&pg.monto>0?pg.monto:0;if(ll==='Instagram'){r.ci++;r.ii+=mt}else{r.cg++;r.ig+=mt}});
   /* los "sin cargo" ($0) también son pacientes atendidos: cuentan en atendidos y en el promedio */
-  data.pagos.forEach(function(x){if(x.deleted||!x.date||x.date.slice(0,7)!==k)return;var mt=+x.monto||0;if(x.nutri==='car'){r.tc++;r.fc+=mt}else{r.tf++;r.ff+=mt}});
+  data.pagos.forEach(function(x){if(x.deleted||x.extra||!x.date||x.date.slice(0,7)!==k)return;var mt=+x.monto||0;if(x.nutri==='car'){r.tc++;r.fc+=mt}else{r.tf++;r.ff+=mt}});
   r.nt=r.nf+r.nc;r.tt=r.tf+r.tc;r.ft=r.ff+r.fc;r.ing=r.ft;
   r.pf=r.tf?Math.round(r.ff/r.tf):null;r.pc=r.tc?Math.round(r.fc/r.tc):null;r.pt=(r.pf==null&&r.pc==null)?null:(r.pf||0)+(r.pc||0); /* Total = promedio de Fran + promedio de Car, como en la planilla */
   r.auto=true;_sa.cache[k]=r;return r;
@@ -2319,12 +2337,21 @@ function renderPagos(){
     (staff&&staff.rol==='admin'?'<button type="button" class="btn ghost" data-act="firmas">Firmas</button>':'')+'</span>';
   var pref=y+'-'+pad(mo+1)+'-';
   var cargando=!loaded.pagos||!pagosYearOk(y); if(loaded.pagos&&!pagosYearOk(y))loadPagosYear(y);
-  var list=data.pagos.filter(function(p){return p.nutri===ui.nutri&&p.date.indexOf(pref)===0}).sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:0});
+  var list=data.pagos.filter(function(p){return !p.extra&&p.nutri===ui.nutri&&p.date.indexOf(pref)===0}).sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:0});
   var tot=0,tf=0,cf=0; list.forEach(function(p){tot+=+p.monto;if(p.fact){tf+=+p.monto;cf++}});
+  var extras=data.pagos.filter(function(p){return p.extra&&p.nutri===ui.nutri&&p.date.indexOf(pref)===0}).sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:0}), ex=0; extras.forEach(function(p){ex+=+p.monto});
   var html='<div class="col"><div class="totals">'+
     '<div class="tot hi"><span>Total del mes<em>('+list.length+')</em></span><b>'+money(tot)+'</b></div>'+
-    '<div class="tot fc"><span>Facturado</span><b>'+money(tf)+'</b></div></div>';
-  html+='<div class="table"><div class="thead"><span>Fecha</span><span>Paciente</span><span class="r">Monto</span><span>Medio</span><span class="fp">Fecha pago</span><span class="c">Fact.</span><span class="c">A fact.</span></div>';
+    '<div class="tot fc"><span>Facturado</span><b>'+money(tf+ex)+'</b></div></div>';
+  /* facturas extra (hechas por fuera de los pacientes): se suman al facturado; el detalle va minimizado bajo una línea */
+  html+='<div class="fxw"><button type="button" class="fxln" data-act="fxTog" aria-expanded="'+!!ui.fxOpen+'" aria-label="'+(ui.fxOpen?'Ocultar':'Ver')+' detalle del facturado"><i class="fxch'+(ui.fxOpen?' up':'')+'"></i></button>';
+  if(ui.fxOpen){
+    html+='<div class="fxp"><div class="fxli"><span>Pacientes <em>('+cf+' factura'+(cf===1?'':'s')+')</em></span><b>'+money(tf)+'</b></div>'+
+      extras.map(function(x){return '<div class="fxli"><span>Factura extra · '+ddmm(x.date)+'</span><span class="fxr"><b>'+money(x.monto)+'</b><button type="button" class="fxx" data-act="fxDel" data-id="'+x.id+'" aria-label="Borrar factura extra de '+money(x.monto)+'">'+ICON.close+'</button></span></div>'}).join('')+
+      '<div class="fxad"><input id="fxMonto" class="fxin" inputmode="numeric" placeholder="Monto de la factura extra" aria-label="Monto de la factura extra"><button type="button" class="btn primary" data-act="fxAdd">Agregar</button></div></div>';
+  }
+  html+='</div>';
+  html+='<div class="table"><div class="thead"><span>Fecha</span><span>Paciente</span><span class="r">Monto</span><span>Medio</span><span class="fp">Fecha pago</span><span class="c fk">Fact.</span><span class="c fk">A fact.</span></div>';
   /* Deudas: turnos confirmados que ya pasaron y no tienen pago (desde el 1/11/2026) */
   var now=new Date(), deudas=data.turnos.filter(function(t){
     if(cargando||t.nutri!==ui.nutri||t.estado!=='c'||t.date<'2026-11-01'||t.date.indexOf(pref)!==0||pagoDe(t.id))return false;
@@ -2729,6 +2756,16 @@ document.addEventListener('click',function(ev){
     case 'hcSave': saveHc(); break;
     case 'hcDel': if(!sure(a))break; var hp=findPac(ui.fichaId); hp.historia=(hp.historia||[]).filter(function(h){return h.id!==id}); save(); renderFicha(); break;
     case 'day': ui.date=parse(a.dataset.date); render(); break;
+    case 'fxTog': ui.fxOpen=!ui.fxOpen; render(); if(ui.fxOpen&&!isMobile()){var fxi=$('#fxMonto');if(fxi)fxi.focus()} break;
+    case 'fxAdd':
+      var fxi2=$('#fxMonto'), fxm=parseInt(String(fxi2.value).replace(/\D/g,''),10);
+      if(!fxm){fxi2.focus();toast('Escribí el monto de la factura');break}
+      if(!otraOk(ui.nutri,'una factura extra'))break;
+      var fxy=ui.month.getFullYear(), fxmo=ui.month.getMonth(), fxt=today();
+      var fxd=fxt.getFullYear()===fxy&&fxt.getMonth()===fxmo?iso(fxt):fxy+'-'+pad(fxmo+1)+'-01';
+      data.pagos.push({id:uid(),nutri:ui.nutri,extra:true,turnoId:null,pid:null,name:'Factura extra',date:fxd,monto:fxm,medio:'',fact:true});
+      save(); render(); break;
+    case 'fxDel': if(!a.classList.contains('sure')){a.classList.add('sure');a.textContent='¿Borrar?';setTimeout(function(){if(a.isConnected&&!busy())render()},3000);break} data.pagos=data.pagos.filter(function(x){return x.id!==id}); save(); render(); break;
     case 'mhoy': ui.month=new Date(today().getFullYear(),today().getMonth(),1); render(); break;
     case 'nuevo': openNuevo(iso(ui.date),null); break;
     case 'nuevoPago': openPago(null); break;
