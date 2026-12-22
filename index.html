@@ -388,6 +388,9 @@ body{overflow-x:hidden}
 .stin:focus{outline:2px solid var(--ink);outline-offset:-1px;border-style:solid;background:#fff}
 .cierre{margin:14px 0 0;padding:12px 14px;border:1.5px solid #E8C9A0;background:#FFF7EC;border-radius:12px;font-size:13px;line-height:1.5;color:#6B4A1E;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
 .cierre .cadeb{font-size:12.5px;color:#7A5A2E}.cierre em{font-style:normal;color:#A08060}
+.pmed{margin:2px 4px 0;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px 16px;font-size:11.5px;color:#7A837D}
+.pmed span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}.pmed b{color:#3D4741;font-weight:700}.pmed em{font-style:normal}
+.pmed i{width:7px;height:7px;border-radius:50%;background:#B9BFBA}.pmed i.ef{background:#5E8C2E}.pmed i.mp{background:#3A78C2}.pmed i.tj{background:#8A4FBF}
 .stnote{font-size:11.5px;color:var(--muted);margin:6px 0 0}
 .msel{font:inherit;font-size:14px;font-weight:700;height:36px;border:1px solid #C9CFC8;border-radius:8px;background:#fff;color:var(--ink);padding:0 10px;cursor:pointer}
 .btn:disabled{opacity:.45;cursor:default}
@@ -2376,7 +2379,15 @@ function renderPagos(){
       '<label class="ck" data-l="Fact."><input type="checkbox" data-fact="'+p.id+'"'+(p.fact?' checked':'')+' aria-label="Facturado: '+esc(p.name)+'"></label>'+
       '<label class="ck af" data-l="A fact."><input type="checkbox" data-afact="'+p.id+'"'+(p.afact&&!p.fact?' checked':'')+' aria-label="A facturar: '+esc(p.name)+'"></label></div>';
   });
-  html+='</div></div>';
+  html+='</div>';
+  /* detalle chiquito al pie: cuánto entró por cada medio de pago en el mes */
+  if(!cargando&&list.length){
+    var pm={},sc=0;list.forEach(function(p){if(!(+p.monto>0)){sc++;return}var k=p.medio||'Otro';pm[k]=pm[k]||{n:0,t:0};pm[k].n++;pm[k].t+=+p.monto});
+    var ks=MEDIOS.filter(function(m){return pm[m]}).concat(Object.keys(pm).filter(function(m){return MEDIOS.indexOf(m)<0}));
+    html+='<p class="pmed">'+ks.map(function(m){return '<span><i class="'+(MEDIO_CLS[m]||'')+'"></i>'+esc(m)+' <b>'+money(pm[m].t)+'</b> <em>('+pm[m].n+')</em></span>'}).join('')+
+      (sc?'<span>Sin cargo <em>('+sc+')</em></span>':'')+'</p>';
+  }
+  html+='</div>';
   $('#main').innerHTML=html;
 }
 
